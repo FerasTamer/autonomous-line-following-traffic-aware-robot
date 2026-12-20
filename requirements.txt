@@ -1,0 +1,7 @@
+# Runtime (vision PC). Python >= 3.11.
+ultralytics>=8.3,<9   # YOLOv8; pulls torch, torchvision, opencv-python, numpy
+opencv-python>=4.8
+
+# Development
+pytest>=8
+ruff>=0.6
