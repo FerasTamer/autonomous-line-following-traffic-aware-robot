@@ -230,7 +230,8 @@ pip install -r requirements.txt                    # Python >= 3.11
 python -m pytest                                   # 89 tests: firmware model, vision logic, UDP, CLI, scenario
 python -m sim.scenario                             # regenerates the as-built vs revised figure
 
-# Live detection (needs trained weights, see the training notebook)
+# Live detection: download the 2026 weights (22 MB) from the release, or train them with the notebook
+curl -L -o best.pt https://github.com/FerasTamer/autonomous-line-following-traffic-aware-robot/releases/download/weights-2026/best.pt
 python -m vision.benchmark --weights best.pt                               # inference speed, GPU and CPU
 python -m vision.main --weights best.pt --source 1 --dry-run              # camera index 1, log only
 python -m vision.main --weights best.pt --source http://PHONE_IP:8080/video --dry-run   # phone as camera
