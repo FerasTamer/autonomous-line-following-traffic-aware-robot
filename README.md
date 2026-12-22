@@ -170,6 +170,40 @@ For a robot this is the error that matters most: a missed red light means not st
 why the revised firmware latches the red light and the vision side confirms detections over
 several frames, and why more traffic-light data is the first item under future work.
 
+### Inference speed and live test (2026, laptop)
+
+The 2026 weights were run on the vision PC side, a laptop with an RTX 3050 Laptop GPU (4 GB) and a
+Ryzen 7 4800H, using PyTorch 2.14 (CUDA 12.6) and Ultralytics 8.4. `python -m vision.benchmark`
+times the full Ultralytics call (pre-processing, network, NMS) on 640×480 frames at the model's
+416 px input size:
+
+| Device | Runs | Mean | p95 | Throughput |
+|---|---:|---:|---:|---:|
+| RTX 3050 Laptop GPU | 300 | 10.5 ms | 11.8 ms | ≈ 95 FPS |
+| Ryzen 7 4800H (CPU only) | 50 | 41.5 ms | 48.9 ms | ≈ 24 FPS |
+
+**Live test.** The laptop has no camera, so a phone streamed its camera over Wi-Fi (IP Webcam app,
+MJPEG) and the detector ran in `--dry-run` mode, logging the commands it would send to the robot.
+It was pointed at signs drawn on the laptop screen
+([`docs/live_test/signs.html`](docs/live_test/signs.html)).
+
+![Live detection through a phone camera: stop sign, 80 km/h, red light](docs/figures/live_detection_2026.jpg)
+
+- **Correct commands.** For every sign on the page the detector produced the matching command:
+  Stop, SL 30, SL 60, SL 80, SL 120, Red Light and Green Light.
+- **Confidence.** In the screenshots it was 0.77–0.81 for the stop sign, 0.90–0.95 for 80 km/h and
+  0.82 for the red light.
+- **End-to-end rate: 18–22 FPS.** That is about a fifth of the GPU's model speed, so the limit is
+  the phone's Wi-Fi stream, not inference.
+- **False positives.** A few frames were classified as 40 or 50 km/h, two signs that were not on
+  the page, mostly while switching between signs. The multi-frame confirmation in
+  [`vision/debounce.py`](vision/debounce.py) exists for exactly this; the test ran with a 0.6
+  confidence threshold instead of the default 0.8.
+- **What this does and does not show.** These are drawings on a screen, filmed indoors. The test
+  confirms that the whole PC-side pipeline works with the reproduced weights in real time:
+  camera → YOLOv8 → debounce → command. It is not an accuracy measurement on real road signs;
+  the test-split figures above are.
+
 ### Robot-level performance
 
 No quantitative robot-level measurements (tracking error, reaction time, UDP latency) were
@@ -193,11 +227,14 @@ cd autonomous-line-following-traffic-aware-robot
 python -m venv .venv && .venv/Scripts/activate     # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt                    # Python >= 3.11
 
-python -m pytest                                   # 87 tests: firmware model, vision logic, UDP, CLI, scenario
+python -m pytest                                   # 89 tests: firmware model, vision logic, UDP, CLI, scenario
 python -m sim.scenario                             # regenerates the as-built vs revised figure
 
-# Live detection (needs trained weights, see the training notebook)
+# Live detection: download the 2026 weights (22 MB) from the release, or train them with the notebook
+curl -L -o best.pt https://github.com/FerasTamer/autonomous-line-following-traffic-aware-robot/releases/download/weights-2026/best.pt
+python -m vision.benchmark --weights best.pt                               # inference speed, GPU and CPU
 python -m vision.main --weights best.pt --source 1 --dry-run              # camera index 1, log only
+python -m vision.main --weights best.pt --source http://PHONE_IP:8080/video --dry-run   # phone as camera
 python -m vision.main --weights best.pt --source 1 --ip 192.168.137.72    # send to the robot
 ```
 
