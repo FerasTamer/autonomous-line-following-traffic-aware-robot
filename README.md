@@ -227,7 +227,7 @@ cd autonomous-line-following-traffic-aware-robot
 python -m venv .venv && .venv/Scripts/activate     # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt                    # Python >= 3.11
 
-python -m pytest                                   # 89 tests: firmware model, vision logic, UDP, CLI, scenario
+python -m pytest                                   # 92 tests: firmware model, vision logic, UDP, CLI, scenario
 python -m sim.scenario                             # regenerates the as-built vs revised figure
 
 # Live detection: download the 2026 weights (22 MB) from the release, or train them with the notebook
