@@ -28,6 +28,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--release-frames", type=int, default=5)
     p.add_argument("--dry-run", action="store_true", help="log commands instead of sending them")
     p.add_argument("--no-show", action="store_true", help="do not open a preview window")
+    p.add_argument("--save-dir", help="save the annotated frame that triggered each command here")
     return p
 
 
@@ -62,7 +63,9 @@ def main(argv: list[str] | None = None) -> int:
 
     model = YOLO(args.weights)
     cap = open_camera(parse_source(args.source))
-    cfg = LoopConfig(args.conf, args.confirm_frames, args.release_frames, show=not args.no_show)
+    cfg = LoopConfig(
+        args.conf, args.confirm_frames, args.release_frames, show=not args.no_show, save_dir=args.save_dir
+    )
     if args.dry_run:
         run(cap, model, None, cfg)
     else:
