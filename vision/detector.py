@@ -85,7 +85,7 @@ def _draw(img: Any, detections: list[Detection], threshold: float, fps: float, c
         chip_h = th + base + 2 * max(4, int(6 * scale))
         _chip(img, label, x1 - thickness // 2, y1 - chip_h if y1 >= chip_h else y1, scale, BOX_COLOR)
     status = f"{fps:4.1f} FPS   command: {command or '-'}"
-    _chip(img, status, 8, 8, scale, PANEL_COLOR)
+    _chip(img, status, 8, img.shape[0], scale, PANEL_COLOR)  # bottom-left: clear of label chips at the top
 
 
 def _save(save_dir: str, index: int, label: str, img: Any) -> None:

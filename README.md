@@ -183,25 +183,35 @@ times the full Ultralytics call (pre-processing, network, NMS) on 640×480 frame
 | Ryzen 7 4800H (CPU only) | 50 | 41.5 ms | 48.9 ms | ≈ 24 FPS |
 
 **Live test.** The laptop has no camera, so a phone streamed its camera over Wi-Fi (IP Webcam app,
-MJPEG) and the detector ran in `--dry-run` mode, logging the commands it would send to the robot.
-It was pointed at signs drawn on the laptop screen
-([`docs/live_test/signs.html`](docs/live_test/signs.html)).
+MJPEG, 1280×720). The detector ran in `--dry-run` mode, logging the commands it would send to
+the robot. It was pointed at signs drawn on the laptop screen
+([`docs/live_test/signs.html`](docs/live_test/signs.html), press H for the clean view).
 
-![Live detection through a phone camera: stop sign, 80 km/h, red light](docs/figures/live_detection_2026.jpg)
+The pictures below are not screenshots. With `--save-dir`, the program saves the frame that
+triggered each command, with its own overlay. The overlay shows the detection and its
+confidence, the frame rate, and the confirmed command.
 
-- **Correct commands.** For every sign on the page the detector produced the matching command:
-  Stop, SL 30, SL 60, SL 80, SL 120, Red Light and Green Light.
-- **Confidence.** In the screenshots it was 0.77–0.81 for the stop sign, 0.90–0.95 for 80 km/h and
-  0.82 for the red light.
-- **End-to-end rate: 18–22 FPS.** That is about a fifth of the GPU's model speed, so the limit is
-  the phone's Wi-Fi stream, not inference.
-- **False positives.** A few frames were classified as 40 or 50 km/h, two signs that were not on
-  the page, mostly while switching between signs. The multi-frame confirmation in
-  [`vision/debounce.py`](vision/debounce.py) exists for exactly this; the test ran with a 0.6
-  confidence threshold instead of the default 0.8.
+![Live detection through a phone camera: the frame that triggered each command](docs/figures/live_detection_2026.jpg)
+
+Recorded session, default settings (confidence ≥ 0.8, 3-frame confirmation): 3,501 frames in about
+two minutes.
+
+- **Correct commands.** All seven signs on the page produced the matching command, in order:
+  SL 30, SL 60, SL 80, SL 120, Red Light, Green Light, Stop. The confidence was 0.88–0.96.
+- **Speed.** Inference took 10.7 ms per frame on average, the same as the benchmark. The whole
+  loop ran at 31–38 FPS in the seven frames shown: phone stream, inference, confirmation and
+  drawing.
+- **False positives: two.** At the start, before the camera was aimed at the page, it was pointed
+  at a dark desk lit by a red LED. The detector confirmed "Red Light" twice. For this robot a
+  false red light is the safe failure: it stops. The opposite error is the dangerous one: a real
+  red light that is missed. The test split shows that one too (red-light recall 0.65, above).
+- **An earlier session** was less controlled: the threshold was 0.6, and other images were shown
+  besides the page. It confirmed 40 and 50 km/h five times each. These signs were not on the
+  page, though some of the confirmations may have come from the other images. At the default
+  0.8 threshold, neither appeared.
 - **What this does and does not show.** These are drawings on a screen, filmed indoors. The test
   confirms that the whole PC-side pipeline works with the reproduced weights in real time:
-  camera → YOLOv8 → debounce → command. It is not an accuracy measurement on real road signs;
+  camera → YOLOv8 → confirmation → command. It is not an accuracy measurement on real road signs;
   the test-split figures above are.
 
 ### Robot-level performance
@@ -234,7 +244,7 @@ python -m sim.scenario                             # regenerates the as-built vs
 curl -L -o best.pt https://github.com/FerasTamer/autonomous-line-following-traffic-aware-robot/releases/download/weights-2026/best.pt
 python -m vision.benchmark --weights best.pt                               # inference speed, GPU and CPU
 python -m vision.main --weights best.pt --source 1 --dry-run              # camera index 1, log only
-python -m vision.main --weights best.pt --source http://PHONE_IP:8080/video --dry-run   # phone as camera
+python -m vision.main --weights best.pt --source http://PHONE_IP:8080/video --dry-run --save-dir frames  # phone as camera, save triggering frames
 python -m vision.main --weights best.pt --source 1 --ip 192.168.137.72    # send to the robot
 ```
 
